@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Каса Салону & VAT 9%</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for Reports -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        /* Hide scrollbars for horizontal preset lists while keeping scrollability */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Safe bottom padding for mobile nav */
+        .pb-nav {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+        .nav-safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col select-none">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold shadow-inner">
+                <i data-lucide="scissors" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="text-base font-bold leading-tight tracking-tight" id="header-salon-name">Salon & Barber Каса</h1>
+                <p class="text-[11px] text-amber-400 font-medium flex items-center gap-1">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    Ставка VAT: 9% (Євро €)
+                </p>
+            </div>
+        </div>
+        <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95" aria-label="Змінити тему">
+            <i data-lucide="sun-moon" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <!-- Date Navigation Bar (Visible on Today & Expenses tabs) -->
+    <div id="date-bar" class="sticky top-[60px] z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between shadow-sm">
+        <button onclick="changeDate(-1)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        
+        <div class="flex items-center gap-2">
+            <input type="date" id="active-date-picker" onchange="onDatePick(this.value)" class="bg-transparent font-bold text-sm sm:text-base text-center focus:outline-none cursor-pointer dark:text-white">
+            <button id="today-badge-btn" onclick="goToToday()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                Сьогодні
+            </button>
+        </div>
+
+        <button onclick="changeDate(1)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+    </div>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="flex-1 max-w-xl w-full mx-auto p-3.5 pb-nav space-y-4">
+
+        <!-- ==================== TAB 1: СЬОГОДНІ (TODAY / CLIENTS) ==================== -->
+        <section id="tab-today" class="space-y-4">
+            
+            <!-- Daily Revenue & 9% VAT Summary Card -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-4 shadow-lg border border-slate-700/60">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Загальна каса (Gross)</span>
+                        <div class="text-3xl font-extrabold tracking-tight text-white mt-0.5" id="today-gross">€0.00</div>
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl text-right">
+                        <span class="text-[11px] text-slate-400 block">Клієнтів</span>
+                        <span class="text-lg font-bold text-amber-400" id="today-clients-count">0</span>
+                    </div>
+                </div>
+
+                <!-- Cash vs Card Split -->
+                <div class="grid grid-cols-2 gap-2.5 mb-3">
+                    <div class="bg-white/5 rounded-xl p-2.5 border border-white/10 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="banknote" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="text-xs text-slate-300">Готівка</span>
+                        </div>
+                        <span class="font-bold text-sm text-emerald-300" id="today-cash">€0.00</span>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-2.5 border border-white/10 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="credit-card" class="w-4 h-4 text-sky-400"></i>
+                            <span class="text-xs text-slate-300">Картка</span>
+                        </div>
+                        <span class="font-bold text-sm text-sky-300" id="today-card">€0.00</span>
+                    </div>
+                </div>
+
+                <!-- 9% VAT Breakdown -->
+                <div class="pt-2.5 border-t border-slate-700/80 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                        <span class="text-slate-400 block">Чистий дохід (Net):</span>
+                        <span class="font-bold text-sm text-slate-100" id="today-net">€0.00</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-amber-400/90 block">VAT 9% до сплати:</span>
+                        <span class="font-bold text-sm text-amber-400" id="today-vat">€0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Add Client Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-bold text-base flex items-center gap-2">
+                        <i data-lucide="user-plus" class="w-5 h-5 text-amber-500"></i>
+                        Додати клієнта
+                    </h2>
+                    <span class="text-xs text-slate-400">Ціна з VAT 9%</span>
+                </div>
+
+                <!-- Service Presets Grid -->
+                <div>
+                    <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5 block">Швидкий вибір послуги:</label>
+                    <div id="service-presets-container" class="grid grid-cols-2 gap-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Custom Amount & Service Name -->
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-5">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Сума (€)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">€</span>
+                            <input type="number" id="client-amount" step="0.01" min="0" placeholder="0.00" inputmode="decimal"
+                                oninput="updateLiveClientVatPreview()"
+                                class="w-full pl-7 pr-2.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-base focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                    <div class="col-span-7">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Послуга / Примітка</label>
+                        <input type="text" id="client-service-name" placeholder="Напр. Стрижка"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
+                <!-- Live VAT preview for current input -->
+                <div id="client-vat-preview" class="hidden text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-3 py-2 rounded-xl flex justify-between">
+                    <span>Чистими: <strong id="preview-client-net">€0.00</strong></span>
+                    <span>VAT 9%: <strong id="preview-client-vat">€0.00</strong></span>
+                </div>
+
+                <!-- Payment Method Toggle & Staff Selector -->
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-7">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Оплата</label>
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                            <button type="button" id="pay-cash-btn" onclick="setClientPayment('cash')"
+                                class="py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition bg-emerald-600 text-white shadow-sm">
+                                <i data-lucide="banknote" class="w-4 h-4"></i> Готівка
+                            </button>
+                            <button type="button" id="pay-card-btn" onclick="setClientPayment('card')"
+                                class="py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-600 dark:text-slate-300">
+                                <i data-lucide="credit-card" class="w-4 h-4"></i> Картка
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-span-5">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Майстер</label>
+                        <select id="client-staff-select" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <!-- Populated from settings -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Submit Client Button -->
+                <button onclick="addClientEntry()" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    Записати клієнта в касу
+                </button>
+            </div>
+
+            <!-- Today's Client List -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="font-bold text-sm text-slate-700 dark:text-slate-300">Записи клієнтів за обраний день</h3>
+                    <span class="text-xs text-slate-400" id="today-list-count">0 записів</span>
+                </div>
+                <div id="today-clients-list" class="space-y-2">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: ВИТРАТИ (EXPENSES) ==================== -->
+        <section id="tab-expenses" class="hidden space-y-4">
+            
+            <!-- Daily Expenses Summary -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Витрати за обраний день</span>
+                    <div class="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-0.5" id="day-expenses-total">€0.00</div>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 block">Вхідний VAT (до відшкодування)</span>
+                    <span class="text-base font-bold text-emerald-600 dark:text-emerald-400" id="day-expenses-vat">€0.00</span>
+                </div>
+            </div>
+
+            <!-- Add Expense Form -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3.5">
+                <h2 class="font-bold text-base flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-5 h-5 text-rose-500"></i>
+                    Додати витрату
+                </h2>
+
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-6">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Сума з VAT (€)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">€</span>
+                            <input type="number" id="expense-amount" step="0.01" min="0" placeholder="0.00" inputmode="decimal"
+                                oninput="updateLiveExpenseVatPreview()"
+                                class="w-full pl-7 pr-2.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-base focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        </div>
+                    </div>
+                    <div class="col-span-6">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Ставка VAT в чеку</label>
+                        <select id="expense-vat-rate" onchange="updateLiveExpenseVatPreview()"
+                            class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            <option value="23">23% (Косметика/Інструмент)</option>
+                            <option value="9" selected>9% (Знижена ставка)</option>
+                            <option value="13.5">13.5% (Послуги/Енергія)</option>
+                            <option value="0">0% (Без ПДВ / Оренда)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Live Input VAT Preview -->
+                <div id="expense-vat-preview" class="hidden text-xs bg-slate-100 dark:bg-slate-800 px-3 py-2 rounded-xl flex justify-between">
+                    <span>Чиста витрата (Net): <strong id="preview-exp-net">€0.00</strong></span>
+                    <span class="text-emerald-600 dark:text-emerald-400">Вхідний VAT: <strong id="preview-exp-vat">€0.00</strong></span>
+                </div>
+
+                <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-7">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Категорія</label>
+                        <select id="expense-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none">
+                            <option value="Розхідники / Косметика">Розхідники / Косметика</option>
+                            <option value="Інструменти та обладнання">Інструменти та обладнання</option>
+                            <option value="Оренда приміщення">Оренда приміщення</option>
+                            <option value="Комунальні / Інтернет">Комунальні / Інтернет</option>
+                            <option value="Зарплата / Виплати">Зарплата / Виплати</option>
+                            <option value="Маркетинг / Інше">Маркетинг / Інше</option>
+                        </select>
+                    </div>
+                    <div class="col-span-5">
+                        <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Оплата</label>
+                        <select id="expense-payment" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none">
+                            <option value="card">Картка / Банк</option>
+                            <option value="cash">Готівка з каси</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1 block">Опис / Постачальник</label>
+                    <input type="text" id="expense-note" placeholder="Напр. Воски, леза, рушники..."
+                        class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                </div>
+
+                <button onclick="addExpenseEntry()" class="w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    Зберегти витрату
+                </button>
+            </div>
+
+            <!-- Expenses List -->
+            <div class="space-y-2">
+                <h3 class="font-bold text-sm text-slate-700 dark:text-slate-300 px-1">Список витрат за день</h3>
+                <div id="day-expenses-list" class="space-y-2">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: ЗВІТИ ТА ЕКСПОРТ (REPORTS) ==================== -->
+        <section id="tab-reports" class="hidden space-y-4">
+            
+            <!-- Period Filter Pills -->
+            <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 grid grid-cols-4 gap-1">
+                <button onclick="setReportPeriod('day')" id="rep-btn-day" class="py-2 rounded-xl text-xs font-bold transition bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950">День</button>
+                <button onclick="setReportPeriod('week')" id="rep-btn-week" class="py-2 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300">7 днів</button>
+                <button onclick="setReportPeriod('month')" id="rep-btn-month" class="py-2 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300">Місяць</button>
+                <button onclick="setReportPeriod('all')" id="rep-btn-all" class="py-2 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300">Весь час</button>
+            </div>
+
+            <div class="text-center text-xs font-medium text-slate-500 dark:text-slate-400" id="report-period-label">
+                Період: Сьогодні
+            </div>
+
+            <!-- Financial & Tax Summary Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <div>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Виручка (Gross)</span>
+                        <div class="text-2xl font-extrabold text-slate-900 dark:text-white" id="rep-gross-sales">€0.00</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Клієнтів обслуговано</span>
+                        <div class="text-xl font-bold text-amber-500" id="rep-total-clients">0</div>
+                    </div>
+                </div>
+
+                <!-- Detailed Grid -->
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                        <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Готівка / Картка</span>
+                        <div class="font-bold text-slate-800 dark:text-slate-200">
+                            <span class="text-emerald-600 dark:text-emerald-400" id="rep-cash">€0</span> / 
+                            <span class="text-sky-600 dark:text-sky-400" id="rep-card">€0</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                        <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Середній чек</span>
+                        <div class="font-bold text-slate-800 dark:text-slate-200 text-sm" id="rep-avg-ticket">€0.00</div>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                        <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Чиста виручка (Net)</span>
+                        <div class="font-bold text-slate-800 dark:text-slate-200 text-sm" id="rep-net-sales">€0.00</div>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
+                        <span class="text-slate-500 dark:text-slate-400 block mb-0.5">Витрати (Gross)</span>
+                        <div class="font-bold text-rose-600 dark:text-rose-400 text-sm" id="rep-gross-expenses">€0.00</div>
+                    </div>
+                </div>
+
+                <!-- VAT Accounting Box (Revenue Commissioners Style) -->
+                <div class="bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-bold text-xs uppercase tracking-wider">
+                        <i data-lucide="landmark" class="w-4 h-4"></i>
+                        Податковий підсумок (VAT Розрахунок)
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-600 dark:text-slate-300">Нарахований VAT 9% (з продажів):</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="rep-output-vat">€0.00</span>
+                    </div>
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-600 dark:text-slate-300">Вхідний VAT (з витрат/закупівель):</span>
+                        <span class="font-bold text-emerald-600 dark:text-emerald-400" id="rep-input-vat">-€0.00</span>
+                    </div>
+                    <div class="pt-2 border-t border-amber-200/80 dark:border-amber-800/50 flex justify-between items-center">
+                        <span class="font-bold text-xs text-slate-800 dark:text-slate-200">VAT до сплати в бюджет:</span>
+                        <span class="font-extrabold text-base text-amber-700 dark:text-amber-400" id="rep-net-vat-payable">€0.00</span>
+                    </div>
+                </div>
+
+                <!-- Net Profit Highlight -->
+                <div class="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-xl p-3.5 flex justify-between items-center">
+                    <div>
+                        <span class="text-xs font-semibold text-emerald-800 dark:text-emerald-300 block">Чистий прибуток (без VAT)</span>
+                        <span class="text-[11px] text-emerald-600 dark:text-emerald-400">Net Виручка мінус Net Витрати</span>
+                    </div>
+                    <div class="text-xl font-extrabold text-emerald-700 dark:text-emerald-400" id="rep-net-profit">€0.00</div>
+                </div>
+            </div>
+
+            <!-- Staff Breakdown (if multiple staff used) -->
+            <div id="staff-report-card" class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-amber-500"></i>
+                    Виручка по майстрах
+                </h3>
+                <div id="staff-breakdown-list" class="space-y-2 text-xs">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Visual Chart -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-sm mb-3">Динаміка: Виручка vs Витрати (€)</h3>
+                <div class="relative h-52 w-full">
+                    <canvas id="financeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Export Actions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="exportToCSV()" class="py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    Завантажити Excel (CSV)
+                </button>
+                <button onclick="copyReportSummary()" class="py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                    <i data-lucide="copy" class="w-5 h-5"></i>
+                    Скопіювати звіт текстом
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: НАЛАШТУВАННЯ (SETTINGS) ==================== -->
+        <section id="tab-settings" class="hidden space-y-4">
+            
+            <!-- Android PWA Install Tip -->
+            <div class="bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-2xl p-4 space-y-2">
+                <div class="flex items-center gap-2 font-bold text-sm text-sky-900 dark:text-sky-300">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-sky-600"></i>
+                    Як встановити як додаток на Android
+                </div>
+                <p class="text-xs text-sky-800 dark:text-sky-200/80 leading-relaxed">
+                    Відкрийте цю сторінку в браузері <strong>Google Chrome</strong> на телефоні, натисніть меню <strong>⋮</strong> у правому верхньому куті та виберіть <strong>«Додати на головний екран»</strong> (або «Встановити додаток»). Програма працюватиме на весь екран і без інтернету!
+                </p>
+            </div>
+
+            <!-- Salon Name Setting -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <h3 class="font-bold text-sm">Назва салону / барбершопу</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="setting-salon-name" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium">
+                    <button onclick="saveSalonName()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">Зберегти</button>
+                </div>
+            </div>
+
+            <!-- Service Presets Management -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                    Кнопки швидких послуг (ціна з VAT 9%)
+                </h3>
+                <div id="settings-services-list" class="space-y-2">
+                    <!-- Rendered dynamically -->
+                </div>
+                <div class="grid grid-cols-12 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <input type="text" id="new-service-name" placeholder="Назва послуги" class="col-span-6 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+                    <input type="number" id="new-service-price" placeholder="€ Ціна" step="0.5" class="col-span-3 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+                    <button onclick="addServicePreset()" class="col-span-3 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs">Додати</button>
+                </div>
+            </div>
+
+            <!-- Staff Management -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-amber-500"></i>
+                    Майстри / Персонал
+                </h3>
+                <div id="settings-staff-list" class="flex flex-wrap gap-2">
+                    <!-- Rendered dynamically -->
+                </div>
+                <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <input type="text" id="new-staff-name" placeholder="Ім'я майстра" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs">
+                    <button onclick="addStaffMember()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs">Додати</button>
+                </div>
+            </div>
+
+            <!-- Data Management & Backup -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="database" class="w-4 h-4 text-amber-500"></i>
+                    Резервна копія та Демо-дані
+                </h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4"></i> Зберегти копію (JSON)
+                    </button>
+                    <label class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Відновити з файлу
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="loadDemoData()" class="py-2.5 px-3 rounded-xl bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 font-semibold text-xs">
+                        Завантажити демо-дані
+                    </button>
+                    <button onclick="requestClearAllData()" class="py-2.5 px-3 rounded-xl bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 font-semibold text-xs">
+                        Очистити всю базу
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Mobile Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 nav-safe-bottom shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+        <div class="max-w-xl mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center justify-center gap-1 text-amber-600 dark:text-amber-400 font-bold transition">
+                <i data-lucide="scissors" class="w-5 h-5"></i>
+                <span class="text-[11px]">Сьогодні</span>
+            </button>
+            <button onclick="switchTab('expenses')" id="nav-expenses" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+                <span class="text-[11px]">Витрати</span>
+            </button>
+            <button onclick="switchTab('reports')" id="nav-reports" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span class="text-[11px]">Звіти</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-medium transition">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-[11px]">Налашт.</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-2.5 rounded-full shadow-xl text-xs font-bold flex items-center gap-2">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toast-msg">Збережено</span>
+    </div>
+
+    <!-- Custom Modal Dialog (Replaces alert/confirm) -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 id="modal-title" class="font-bold text-base text-slate-900 dark:text-white">Підтвердження</h3>
+            <p id="modal-body" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs">Скасувати</button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs">Підтвердити</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== STATE & STORAGE ====================
+        const STORAGE_KEY = 'salon_vat9_tracker_v1';
+        const SALES_VAT_RATE = 0.09; // 9% VAT rate
+
+        const defaultState = {
+            salonName: 'Salon & Barber Каса',
+            darkMode: false,
+            services: [
+                { id: 's1', name: 'Чоловіча стрижка', price: 22 },
+                { id: 's2', name: 'Стрижка + Борода', price: 30 },
+                { id: 's3', name: 'Дитяча стрижка', price: 16 },
+                { id: 's4', name: 'Оформлення бороди', price: 14 },
+                { id: 's5', name: 'Жіноча стрижка', price: 35 },
+                { id: 's6', name: 'Укладка / Фарбування', price: 55 }
+            ],
+            staff: ['Загальний', 'Майстер 1', 'Майстер 2'],
+            clients: [],  // { id, date, time, service, amountGross, paymentMethod, staff }
+            expenses: []  // { id, date, category, amountGross, vatRate, paymentMethod, note }
+        };
+
+        let appState = loadState();
+        let selectedDate = getTodayISO();
+        let currentClientPayment = 'cash';
+        let currentTab = 'today';
+        let currentReportPeriod = 'day';
+        let financeChartInstance = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                return { ...defaultState, ...parsed };
+            } catch (e) {
+                console.error('Error loading state:', e);
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Помилка збереження даних');
+            }
+        }
+
+        // ==================== DATE HELPERS ====================
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function changeDate(deltaDays) {
+            const d = new Date(selectedDate + 'T12:00:00');
+            d.setDate(d.getDate() + deltaDays);
+            selectedDate = d.toISOString().split('T')[0];
+            syncDateUI();
+            renderAll();
+        }
+
+        function onDatePick(val) {
+            if (val) {
+                selectedDate = val;
+                syncDateUI();
+                renderAll();
+            }
+        }
+
+        function goToToday() {
+            selectedDate = getTodayISO();
+            syncDateUI();
+            renderAll();
+        }
+
+        function syncDateUI() {
+            const picker = document.getElementById('active-date-picker');
+            const badge = document.getElementById('today-badge-btn');
+            picker.value = selectedDate;
+            if (selectedDate !== getTodayISO()) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==================== VAT MATH HELPERS ====================
+        function calcFromGross(gross, rateDecimal) {
+            const net = gross / (1 + rateDecimal);
+            const vat = gross - net;
+            return {
+                gross: round2(gross),
+                net: round2(net),
+                vat: round2(vat)
+            };
+        }
+
+        function round2(num) {
+            return Math.round((num + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatEuro(num) {
+            return '€' + Number(num || 0).toFixed(2);
+        }
+
+        // ==================== NAVIGATION & THEME ====================
+        function switchTab(tab) {
+            currentTab = tab;
+            ['today', 'expenses', 'reports', 'settings'].forEach(t => {
+                document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+                const navBtn = document.getElementById('nav-' + t);
+                if (t === tab) {
+                    navBtn.classList.add('text-amber-600', 'dark:text-amber-400', 'font-bold');
+                    navBtn.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-medium');
+                } else {
+                    navBtn.classList.remove('text-amber-600', 'dark:text-amber-400', 'font-bold');
+                    navBtn.classList.add('text-slate-500', 'dark:text-slate-400', 'font-medium');
+                }
+            });
+
+            // Show date bar only on Today and Expenses
+            const dateBar = document.getElementById('date-bar');
+            if (tab === 'today' || tab === 'expenses') {
+                dateBar.classList.remove('hidden');
+            } else {
+                dateBar.classList.add('hidden');
+            }
+
+            if (tab === 'reports') renderReports();
+            if (tab === 'settings') renderSettings();
+        }
+
+        function toggleTheme() {
+            appState.darkMode = !appState.darkMode;
+            applyTheme();
+            saveState();
+            if (currentTab === 'reports') renderReports();
+        }
+
+        function applyTheme() {
+            if (appState.darkMode) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        // ==================== TAB 1: CLIENTS LOGIC ====================
+        function setClientPayment(method) {
+            currentClientPayment = method;
+            const cashBtn = document.getElementById('pay-cash-btn');
+            const cardBtn = document.getElementById('pay-card-btn');
+            if (method === 'cash') {
+                cashBtn.className = 'py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition bg-emerald-600 text-white shadow-sm';
+                cardBtn.className = 'py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-600 dark:text-slate-300';
+            } else {
+                cardBtn.className = 'py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition bg-sky-600 text-white shadow-sm';
+                cashBtn.className = 'py-2 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition text-slate-600 dark:text-slate-300';
+            }
+        }
+
+        function selectServicePreset(name, price) {
+            document.getElementById('client-amount').value = price;
+            document.getElementById('client-service-name').value = name;
+            updateLiveClientVatPreview();
+        }
+
+        function updateLiveClientVatPreview() {
+            const val = parseFloat(document.getElementById('client-amount').value);
+            const previewBox = document.getElementById('client-vat-preview');
+            if (!isNaN(val) && val > 0) {
+                const { net, vat } = calcFromGross(val, SALES_VAT_RATE);
+                document.getElementById('preview-client-net').textContent = formatEuro(net);
+                document.getElementById('preview-client-vat').textContent = formatEuro(vat);
+                previewBox.classList.remove('hidden');
+            } else {
+                previewBox.classList.add('hidden');
+            }
+        }
+
+        function addClientEntry() {
+            const amountInput = document.getElementById('client-amount');
+            const serviceInput = document.getElementById('client-service-name');
+            const staffSelect = document.getElementById('client-staff-select');
+
+            const amount = parseFloat(amountInput.value);
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Введіть коректну суму (€)');
+                amountInput.focus();
+                return;
+            }
+
+            const now = new Date();
+            const timeStr = now.toTimeString().slice(0, 5);
+
+            const entry = {
+                id: 'c_' + Date.now(),
+                date: selectedDate,
+                time: timeStr,
+                service: serviceInput.value.trim() || 'Послуга салону',
+                amountGross: round2(amount),
+                paymentMethod: currentClientPayment,
+                staff: staffSelect.value || appState.staff[0] || 'Загальний'
+            };
+
+            appState.clients.unshift(entry);
+            saveState();
+
+            amountInput.value = '';
+            serviceInput.value = '';
+            document.getElementById('client-vat-preview').classList.add('hidden');
+
+            renderTodayTab();
+            showToast(`Додано: ${formatEuro(entry.amountGross)} (VAT 9%: ${formatEuro(calcFromGross(entry.amountGross, 0.09).vat)})`);
+        }
+
+        function deleteClientEntry(id) {
+            appState.clients = appState.clients.filter(c => c.id !== id);
+            saveState();
+            renderTodayTab();
+            showToast('Запис видалено');
+        }
+
+        function renderTodayTab() {
+            // Render Presets
+            const presetsContainer = document.getElementById('service-presets-container');
+            presetsContainer.innerHTML = appState.services.map(s => `
+                <button type="button" onclick="selectServicePreset('${s.name.replace(/'/g, "\\'")}', ${s.price})"
+                    class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-slate-200 dark:border-slate-700 text-left transition active:scale-95 flex items-center justify-between">
+                    <span class="text-xs font-semibold truncate pr-1">${s.name}</span>
+                    <span class="text-xs font-extrabold text-amber-600 dark:text-amber-400 shrink-0">€${s.price}</span>
+                </button>
+            `).join('');
+
+            // Render Staff Dropdown
+            const staffSelect = document.getElementById('client-staff-select');
+            const prevStaff = staffSelect.value;
+            staffSelect.innerHTML = appState.staff.map(st => `<option value="${st}">${st}</option>`).join('');
+            if (appState.staff.includes(prevStaff)) staffSelect.value = prevStaff;
+
+            // Filter clients for selectedDate
+            const dayClients = appState.clients.filter(c => c.date === selectedDate);
+            let totalGross = 0, cashGross = 0, cardGross = 0;
+
+            dayClients.forEach(c => {
+                totalGross += c.amountGross;
+                if (c.paymentMethod === 'cash') cashGross += c.amountGross;
+                else cardGross += c.amountGross;
+            });
+
+            const { net, vat } = calcFromGross(totalGross, SALES_VAT_RATE);
+
+            document.getElementById('today-gross').textContent = formatEuro(totalGross);
+            document.getElementById('today-clients-count').textContent = dayClients.length;
+            document.getElementById('today-cash').textContent = formatEuro(cashGross);
+            document.getElementById('today-card').textContent = formatEuro(cardGross);
+            document.getElementById('today-net').textContent = formatEuro(net);
+            document.getElementById('today-vat').textContent = formatEuro(vat);
+            document.getElementById('today-list-count').textContent = `${dayClients.length} записів`;
+
+            const listEl = document.getElementById('today-clients-list');
+            if (dayClients.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-xs">
+                        За цей день ще немає записів клієнтів.<br>Оберіть послугу вище, щоб додати перший чек.
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = dayClients.map(c => {
+                const itemVat = calcFromGross(c.amountGross, SALES_VAT_RATE);
+                const isCash = c.paymentMethod === 'cash';
+                return `
+                <div class="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-xs border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl ${isCash ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-400'} flex items-center justify-center shrink-0">
+                            <i data-lucide="${isCash ? 'banknote' : 'credit-card'}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm truncate">${c.service}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <span>${c.time}</span> • <span>${c.staff}</span> • <span>VAT: ${formatEuro(itemVat.vat)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-extrabold text-sm">${formatEuro(c.amountGross)}</span>
+                        <button onclick="deleteClientEntry('${c.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg transition" aria-label="Видалити">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== TAB 2: EXPENSES LOGIC ====================
+        function updateLiveExpenseVatPreview() {
+            const val = parseFloat(document.getElementById('expense-amount').value);
+            const rate = parseFloat(document.getElementById('expense-vat-rate').value) / 100;
+            const previewBox = document.getElementById('expense-vat-preview');
+            if (!isNaN(val) && val > 0) {
+                const { net, vat } = calcFromGross(val, rate);
+                document.getElementById('preview-exp-net').textContent = formatEuro(net);
+                document.getElementById('preview-exp-vat').textContent = formatEuro(vat);
+                previewBox.classList.remove('hidden');
+            } else {
+                previewBox.classList.add('hidden');
+            }
+        }
+
+        function addExpenseEntry() {
+            const amountInput = document.getElementById('expense-amount');
+            const vatRateInput = document.getElementById('expense-vat-rate');
+            const catInput = document.getElementById('expense-category');
+            const payInput = document.getElementById('expense-payment');
+            const noteInput = document.getElementById('expense-note');
+
+            const amount = parseFloat(amountInput.value);
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Введіть суму витрати (€)');
+                amountInput.focus();
+                return;
+            }
+
+            const entry = {
+                id: 'e_' + Date.now(),
+                date: selectedDate,
+                amountGross: round2(amount),
+                vatRate: parseFloat(vatRateInput.value),
+                category: catInput.value,
+                paymentMethod: payInput.value,
+                note: noteInput.value.trim() || catInput.value
+            };
+
+            appState.expenses.unshift(entry);
+            saveState();
+
+            amountInput.value = '';
+            noteInput.value = '';
+            document.getElementById('expense-vat-preview').classList.add('hidden');
+
+            renderExpensesTab();
+            showToast('Витрату збережено');
+        }
+
+        function deleteExpenseEntry(id) {
+            appState.expenses = appState.expenses.filter(e => e.id !== id);
+            saveState();
+            renderExpensesTab();
+            showToast('Витрату видалено');
+        }
+
+        function renderExpensesTab() {
+            const dayExpenses = appState.expenses.filter(e => e.date === selectedDate);
+            let totalGross = 0, totalInputVat = 0;
+
+            dayExpenses.forEach(e => {
+                totalGross += e.amountGross;
+                const { vat } = calcFromGross(e.amountGross, e.vatRate / 100);
+                totalInputVat += vat;
+            });
+
+            document.getElementById('day-expenses-total').textContent = formatEuro(totalGross);
+            document.getElementById('day-expenses-vat').textContent = formatEuro(totalInputVat);
+
+            const listEl = document.getElementById('day-expenses-list');
+            if (dayExpenses.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-xs">
+                        За обраний день витрат не зафіксовано.
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = dayExpenses.map(e => {
+                const { vat } = calcFromGross(e.amountGross, e.vatRate / 100);
+                return `
+                <div class="bg-white dark:bg-slate-900 rounded-xl p-3 shadow-xs border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm truncate">${e.note}</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                            ${e.category} • VAT ${e.vatRate}% (${formatEuro(vat)})
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-extrabold text-sm text-rose-600 dark:text-rose-400">-${formatEuro(e.amountGross)}</span>
+                        <button onclick="deleteExpenseEntry('${e.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==================== TAB 3: REPORTS & EXPORT ====================
+        function setReportPeriod(period) {
+            currentReportPeriod = period;
+            ['day', 'week', 'month', 'all'].forEach(p => {
+                const btn = document.getElementById('rep-btn-' + p);
+                if (p === period) {
+                    btn.className = 'py-2 rounded-xl text-xs font-bold transition bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950';
+                } else {
+                    btn.className = 'py-2 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300';
+                }
+            });
+            renderReports();
+        }
+
+        function getFilteredDataForReport() {
+            const baseDate = new Date(selectedDate + 'T12:00:00');
+            let label = '';
+
+            const filterFn = (itemDateStr) => {
+                if (currentReportPeriod === 'all') return true;
+                if (currentReportPeriod === 'day') return itemDateStr === selectedDate;
+                
+                const itemDate = new Date(itemDateStr + 'T12:00:00');
+                if (currentReportPeriod === 'week') {
+                    const weekAgo = new Date(baseDate);
+                    weekAgo.setDate(baseDate.getDate() - 6);
+                    return itemDate >= weekAgo && itemDate <= baseDate;
+                }
+                if (currentReportPeriod === 'month') {
+                    return itemDateStr.slice(0, 7) === selectedDate.slice(0, 7);
+                }
+                return true;
+            };
+
+            if (currentReportPeriod === 'day') label = `Обраний день: ${selectedDate}`;
+            if (currentReportPeriod === 'week') label = `Останні 7 днів до ${selectedDate}`;
+            if (currentReportPeriod === 'month') label = `Місяць: ${selectedDate.slice(0, 7)}`;
+            if (currentReportPeriod === 'all') label = `За весь період обліку`;
+
+            document.getElementById('report-period-label').textContent = label;
+
+            return {
+                clients: appState.clients.filter(c => filterFn(c.date)),
+                expenses: appState.expenses.filter(e => filterFn(e.date)),
+                label
+            };
+        }
+
+        function renderReports() {
+            const { clients, expenses } = getFilteredDataForReport();
+
+            let grossSales = 0, cashSales = 0, cardSales = 0;
+            const staffTotals = {};
+
+            clients.forEach(c => {
+                grossSales += c.amountGross;
+                if (c.paymentMethod === 'cash') cashSales += c.amountGross;
+                else cardSales += c.amountGross;
+
+                staffTotals[c.staff] = (staffTotals[c.staff] || 0) + c.amountGross;
+            });
+
+            const salesCalc = calcFromGross(grossSales, SALES_VAT_RATE);
+
+            let grossExpenses = 0, netExpenses = 0, inputVat = 0;
+            expenses.forEach(e => {
+                grossExpenses += e.amountGross;
+                const expCalc = calcFromGross(e.amountGross, e.vatRate / 100);
+                netExpenses += expCalc.net;
+                inputVat += expCalc.vat;
+            });
+
+            const netVatPayable = round2(salesCalc.vat - inputVat);
+            const netProfit = round2(salesCalc.net - netExpenses);
+            const avgTicket = clients.length > 0 ? grossSales / clients.length : 0;
+
+            document.getElementById('rep-gross-sales').textContent = formatEuro(grossSales);
+            document.getElementById('rep-total-clients').textContent = clients.length;
+            document.getElementById('rep-cash').textContent = formatEuro(cashSales);
+            document.getElementById('rep-card').textContent = formatEuro(cardSales);
+            document.getElementById('rep-avg-ticket').textContent = formatEuro(avgTicket);
+            document.getElementById('rep-net-sales').textContent = formatEuro(salesCalc.net);
+            document.getElementById('rep-gross-expenses').textContent = formatEuro(grossExpenses);
+
+            document.getElementById('rep-output-vat').textContent = formatEuro(salesCalc.vat);
+            document.getElementById('rep-input-vat').textContent = '-' + formatEuro(inputVat);
+            document.getElementById('rep-net-vat-payable').textContent = formatEuro(netVatPayable);
+            document.getElementById('rep-net-profit').textContent = formatEuro(netProfit);
+
+            // Staff Breakdown
+            const staffListEl = document.getElementById('staff-breakdown-list');
+            const staffEntries = Object.entries(staffTotals).sort((a, b) => b[1] - a[1]);
+            if (staffEntries.length === 0) {
+                staffListEl.innerHTML = `<p class="text-slate-400">Немає даних за обраний період</p>`;
+            } else {
+                staffListEl.innerHTML = staffEntries.map(([name, sum]) => {
+                    const pct = grossSales > 0 ? Math.round((sum / grossSales) * 100) : 0;
+                    return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between font-semibold">
+                            <span>${name}</span>
+                            <span>${formatEuro(sum)} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-amber-500 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            renderChart(clients, expenses);
+        }
+
+        function renderChart(clients, expenses) {
+            const ctx = document.getElementById('financeChart').getContext('2d');
+            if (financeChartInstance) {
+                financeChartInstance.destroy();
+            }
+
+            // Group by date
+            const dateMap = {};
+            clients.forEach(c => {
+                if (!dateMap[c.date]) dateMap[c.date] = { sales: 0, exp: 0 };
+                dateMap[c.date].sales += c.amountGross;
+            });
+            expenses.forEach(e => {
+                if (!dateMap[e.date]) dateMap[e.date] = { sales: 0, exp: 0 };
+                dateMap[e.date].exp += e.amountGross;
+            });
+
+            const sortedDates = Object.keys(dateMap).sort().slice(-14); // Last 14 active days
+            const labels = sortedDates.map(d => d.slice(5)); // MM-DD
+            const salesData = sortedDates.map(d => round2(dateMap[d].sales));
+            const expData = sortedDates.map(d => round2(dateMap[d].exp));
+
+            const isDark = appState.darkMode;
+            const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+
+            financeChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length ? labels : ['Немає даних'],
+                    datasets: [
+                        {
+                            label: 'Виручка (€)',
+                            data: salesData.length ? salesData : [0],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Витрати (€)',
+                            data: expData.length ? expData : [0],
+                            backgroundColor: '#f43f5e',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: textColor, font: { size: 11, family: 'Inter' } }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        },
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function exportToCSV() {
+            const { clients, expenses } = getFilteredDataForReport();
+            if (clients.length === 0 && expenses.length === 0) {
+                showToast('Немає даних для експорту');
+                return;
+            }
+
+            // UTF-8 BOM for proper Cyrillic display in Excel
+            let csv = '\uFEFF';
+            csv += 'Тип;Дата;Час;Категорія/Послуга;Майстер;Оплата;Сума Gross (€);Чиста сума Net (€);Ставка VAT;Сума VAT (€)\n';
+
+            clients.forEach(c => {
+                const { net, vat } = calcFromGross(c.amountGross, SALES_VAT_RATE);
+                const pay = c.paymentMethod === 'cash' ? 'Готівка' : 'Картка';
+                csv += `Дохід (Клієнт);${c.date};${c.time};"${c.service}";"${c.staff}";${pay};${c.amountGross.toFixed(2)};${net.toFixed(2)};9%;${vat.toFixed(2)}\n`;
+            });
+
+            expenses.forEach(e => {
+                const { net, vat } = calcFromGross(e.amountGross, e.vatRate / 100);
+                const pay = e.paymentMethod === 'cash' ? 'Готівка' : 'Картка';
+                csv += `Витрата;${e.date};-;"${e.category}: ${e.note}";-;${pay};-${e.amountGross.toFixed(2)};-${net.toFixed(2)};${e.vatRate}%;-${vat.toFixed(2)}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Zvit_Salon_VAT9_${currentReportPeriod}_${selectedDate}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Файл CSV завантажено');
+        }
+
+        function copyReportSummary() {
+            const { clients, expenses, label } = getFilteredDataForReport();
+            let grossSales = 0, cashSales = 0, cardSales = 0;
+            clients.forEach(c => {
+                grossSales += c.amountGross;
+                if (c.paymentMethod === 'cash') cashSales += c.amountGross;
+                else cardSales += c.amountGross;
+            });
+            const salesCalc = calcFromGross(grossSales, SALES_VAT_RATE);
+
+            let grossExp = 0, inputVat = 0;
+            expenses.forEach(e => {
+                grossExp += e.amountGross;
+                inputVat += calcFromGross(e.amountGross, e.vatRate / 100).vat;
+            });
+
+            const text = [
+                `📊 ЗВІТ: ${appState.salonName}`,
+                `📅 ${label}`,
+                `👥 Клієнтів: ${clients.length}`,
+                `💰 Виручка (Gross): ${formatEuro(grossSales)}`,
+                `   • Готівка: ${formatEuro(cashSales)}`,
+                `   • Картка: ${formatEuro(cardSales)}`,
+                `🧾 Чистий дохід (Net): ${formatEuro(salesCalc.net)}`,
+                `🏛 VAT 9% з продажів: ${formatEuro(salesCalc.vat)}`,
+                `📉 Витрати (Gross): ${formatEuro(grossExp)} (Вхідний VAT: ${formatEuro(inputVat)})`,
+                `✅ VAT до сплати: ${formatEuro(salesCalc.vat - inputVat)}`
+            ].join('\n');
+
+            // Reliable copy using textarea fallback
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Звіт скопійовано в буфер обміну');
+        }
+
+        // ==================== TAB 4: SETTINGS & BACKUP ====================
+        function renderSettings() {
+            document.getElementById('setting-salon-name').value = appState.salonName;
+
+            const srvList = document.getElementById('settings-services-list');
+            srvList.innerHTML = appState.services.map((s, idx) => `
+                <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                    <span class="font-semibold">${s.name} — <strong class="text-amber-600 dark:text-amber-400">€${s.price}</strong></span>
+                    <button onclick="removeServicePreset(${idx})" class="text-rose-500 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+            `).join('');
+
+            const staffList = document.getElementById('settings-staff-list');
+            staffList.innerHTML = appState.staff.map((st, idx) => `
+                <span class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl text-xs font-semibold">
+                    ${st}
+                    ${appState.staff.length > 1 ? `<button onclick="removeStaffMember(${idx})" class="text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                </span>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function saveSalonName() {
+            const val = document.getElementById('setting-salon-name').value.trim();
+            if (val) {
+                appState.salonName = val;
+                document.getElementById('header-salon-name').textContent = val;
+                saveState();
+                showToast('Назву оновлено');
+            }
+        }
+
+        function addServicePreset() {
+            const nameEl = document.getElementById('new-service-name');
+            const priceEl = document.getElementById('new-service-price');
+            const name = nameEl.value.trim();
+            const price = parseFloat(priceEl.value);
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('Введіть назву та ціну');
+                return;
+            }
+            appState.services.push({ id: 's_' + Date.now(), name, price: round2(price) });
+            saveState();
+            nameEl.value = '';
+            priceEl.value = '';
+            renderSettings();
+            renderTodayTab();
+            showToast('Послугу додано');
+        }
+
+        function removeServicePreset(idx) {
+            appState.services.splice(idx, 1);
+            saveState();
+            renderSettings();
+            renderTodayTab();
+        }
+
+        function addStaffMember() {
+            const input = document.getElementById('new-staff-name');
+            const name = input.value.trim();
+            if (!name) return;
+            if (!appState.staff.includes(name)) {
+                appState.staff.push(name);
+                saveState();
+                input.value = '';
+                renderSettings();
+                renderTodayTab();
+                showToast('Майстра додано');
+            }
+        }
+
+        function removeStaffMember(idx) {
+            appState.staff.splice(idx, 1);
+            saveState();
+            renderSettings();
+            renderTodayTab();
+        }
+
+        function exportBackupJSON() {
+            const dataStr = JSON.stringify(appState, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Salon_Backup_${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Резервну копію збережено');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && Array.isArray(imported.clients)) {
+                        appState = { ...defaultState, ...imported };
+                        saveState();
+                        applyTheme();
+                        renderAll();
+                        showToast('Базу успішно відновлено!');
+                    } else {
+                        showToast('Невірний формат файлу');
+                    }
+                } catch (err) {
+                    showToast('Помилка читання файлу');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadDemoData() {
+            const today = getTodayISO();
+            const d1 = new Date(); d1.setDate(d1.getDate() - 1);
+            const yesterday = d1.toISOString().split('T')[0];
+            const d2 = new Date(); d2.setDate(d2.getDate() - 2);
+            const twoDaysAgo = d2.toISOString().split('T')[0];
+
+            appState.clients = [
+                { id: 'd1', date: today, time: '10:15', service: 'Чоловіча стрижка', amountGross: 22, paymentMethod: 'cash', staff: 'Майстер 1' },
+                { id: 'd2', date: today, time: '11:00', service: 'Стрижка + Борода', amountGross: 30, paymentMethod: 'card', staff: 'Майстер 1' },
+                { id: 'd3', date: today, time: '12:30', service: 'Жіноча стрижка', amountGross: 35, paymentMethod: 'card', staff: 'Майстер 2' },
+                { id: 'd4', date: today, time: '14:10', service: 'Дитяча стрижка', amountGross: 16, paymentMethod: 'cash', staff: 'Майстер 2' },
+                { id: 'd5', date: yesterday, time: '11:20', service: 'Стрижка + Борода', amountGross: 30, paymentMethod: 'card', staff: 'Майстер 1' },
+                { id: 'd6', date: yesterday, time: '15:00', service: 'Укладка / Фарбування', amountGross: 55, paymentMethod: 'card', staff: 'Майстер 2' },
+                { id: 'd7', date: twoDaysAgo, time: '13:45', service: 'Чоловіча стрижка', amountGross: 22, paymentMethod: 'cash', staff: 'Майстер 1' }
+            ];
+
+            appState.expenses = [
+                { id: 'e1', date: today, amountGross: 49.20, vatRate: 23, category: 'Розхідники / Косметика', paymentMethod: 'card', note: 'Воски, пудра та одноразові комірці' },
+                { id: 'e2', date: yesterday, amountGross: 32.70, vatRate: 9, category: 'Маркетинг / Інше', paymentMethod: 'cash', note: 'Друк візитівок та флаєрів' }
+            ];
+
+            saveState();
+            renderAll();
+            showToast('Демо-дані завантажено');
+        }
+
+        function requestClearAllData() {
+            openModal(
+                'Очистити всі записи?',
+                'Усі записи клієнтів та витрати будуть видалені з цього пристрою без можливості відновлення (якщо ви не зберегли JSON копію).',
+                () => {
+                    appState.clients = [];
+                    appState.expenses = [];
+                    saveState();
+                    renderAll();
+                    closeModal();
+                    showToast('Базу очищено');
+                }
+            );
+        }
+
+        // ==================== UI UTILITIES (TOAST & MODAL) ====================
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function openModal(title, body, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').textContent = body;
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.onclick = onConfirm;
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function renderAll() {
+            document.getElementById('header-salon-name').textContent = appState.salonName;
+            renderTodayTab();
+            renderExpensesTab();
+            if (currentTab === 'reports') renderReports();
+            if (currentTab === 'settings') renderSettings();
+            lucide.createIcons();
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function() {
+            applyTheme();
+            syncDateUI();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
